@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GlowPass — Elevating Beauty Loyalty</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Montserrat:wght@200;300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--gold:#C4A0A0;--gold-light:#E8D5D5;--gold-deep:#8B5E5E;--dark:#0D0807;--cream:#F7F0EE;--muted:rgba(255,255,255,0.45);--serif:'Cormorant Garamond',serif;--sans:'Montserrat',sans-serif}
+html{scroll-behavior:smooth;overflow-x:hidden}
+body{background:var(--dark);color:#fff;font-family:var(--sans);font-weight:300;cursor:none;overflow-x:hidden}
+
+#cursor{position:fixed;top:0;left:0;z-index:9999;pointer-events:none;mix-blend-mode:difference}
+.cursor-dot{width:8px;height:8px;background:#fff;border-radius:50%;position:absolute;transform:translate(-50%,-50%);transition:transform 0.1s}
+.cursor-ring{width:40px;height:40px;border:1px solid rgba(255,255,255,0.5);border-radius:50%;position:absolute;transform:translate(-50%,-50%);transition:all 0.15s ease}
+
+#canvas-hero{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+
+nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:28px 60px;display:flex;align-items:center;justify-content:space-between;transition:all 0.5s}
+nav.scrolled{background:rgba(13,8,7,0.88);backdrop-filter:blur(20px);padding:18px 60px;border-bottom:1px solid rgba(196,160,160,0.1)}
+.nav-logo{font-family:var(--serif);font-size:22px;font-weight:300;letter-spacing:0.15em;color:#fff;text-decoration:none;display:flex;align-items:center;gap:10px}
+.nav-logo span{width:32px;height:32px;background:linear-gradient(135deg,var(--gold),var(--gold-deep));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.nav-links{display:flex;gap:40px;list-style:none}
+.nav-links a{color:rgba(255,255,255,0.6);text-decoration:none;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;transition:color 0.3s}
+.nav-links a:hover{color:#fff}
+.nav-cta{background:linear-gradient(135deg,var(--gold),var(--gold-deep));color:#fff;padding:10px 28px;border-radius:100px;font-size:11px;letter-spacing:0.15em;text-transform:uppercase;text-decoration:none;transition:all 0.3s;border:none;cursor:none}
+.nav-cta:hover{transform:scale(1.03);box-shadow:0 8px 32px rgba(196,160,160,0.4)}
+
+/* HERO */
+#hero{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 20px;overflow:hidden}
+.hero-eyebrow{font-size:10px;letter-spacing:0.4em;text-transform:uppercase;color:var(--gold);margin-bottom:32px;opacity:0;animation:fadeUp 1s ease 0.5s forwards;display:flex;align-items:center;gap:16px}
+.hero-eyebrow::before,.hero-eyebrow::after{content:'';width:40px;height:1px;background:var(--gold);opacity:0.5}
+.hero-title{font-family:var(--serif);font-size:clamp(64px,10vw,140px);font-weight:300;line-height:0.92;letter-spacing:-0.02em;opacity:0;animation:fadeUp 1.2s ease 0.7s forwards}
+.hero-title em{font-style:italic;color:var(--gold-light);display:block}
+.hero-sub{margin-top:36px;font-size:13px;letter-spacing:0.15em;color:rgba(255,255,255,0.5);max-width:420px;line-height:2;opacity:0;animation:fadeUp 1s ease 1s forwards}
+.hero-actions{margin-top:52px;display:flex;gap:20px;align-items:center;opacity:0;animation:fadeUp 1s ease 1.2s forwards;flex-wrap:wrap;justify-content:center}
+.btn-primary{background:linear-gradient(135deg,var(--gold) 0%,var(--gold-deep) 100%);color:#fff;padding:16px 44px;border-radius:100px;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;text-decoration:none;border:none;cursor:none;transition:all 0.4s;position:relative;overflow:hidden}
+.btn-primary::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.2),transparent);opacity:0;transition:opacity 0.3s}
+.btn-primary:hover::before{opacity:1}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 16px 48px rgba(196,160,160,0.5)}
+.btn-ghost{color:rgba(255,255,255,0.6);font-size:11px;letter-spacing:0.2em;text-transform:uppercase;text-decoration:none;display:flex;align-items:center;gap:10px;transition:color 0.3s}
+.btn-ghost:hover{color:#fff}
+.hero-scroll{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:12px;opacity:0;animation:fadeUp 1s ease 1.8s forwards}
+.hero-scroll span{font-size:9px;letter-spacing:0.3em;color:rgba(255,255,255,0.3);text-transform:uppercase}
+.scroll-line{width:1px;height:60px;background:linear-gradient(to bottom,var(--gold),transparent);animation:scrollPulse 2s ease-in-out infinite}
+
+/* LAUNCH BANNER */
+.launch-banner{position:relative;z-index:1;background:linear-gradient(90deg,rgba(107,143,113,0.08),rgba(107,143,113,0.04));border-top:1px solid rgba(107,143,113,0.12);border-bottom:1px solid rgba(107,143,113,0.12);padding:16px 60px;display:flex;align-items:center;justify-content:center;gap:20px}
+.launch-text{font-size:12px;letter-spacing:0.12em;color:rgba(255,255,255,0.55)}
+.launch-highlight{color:#7BC47B;font-weight:500}
+.launch-divider{color:rgba(255,255,255,0.15)}
+
+/* MARQUEE */
+.marquee-section{position:relative;z-index:1;padding:40px 0;overflow:hidden;border-top:1px solid rgba(196,160,160,0.1);border-bottom:1px solid rgba(196,160,160,0.1)}
+.marquee-track{display:flex;gap:80px;animation:marquee 20s linear infinite;white-space:nowrap}
+.marquee-item{font-family:var(--serif);font-size:28px;font-weight:300;color:rgba(255,255,255,0.1);letter-spacing:0.05em;display:flex;align-items:center;gap:32px;flex-shrink:0}
+.marquee-item span{color:var(--gold);font-size:12px}
+
+/* FEATURES */
+#features{position:relative;z-index:1;padding:140px 60px}
+.section-label{font-size:10px;letter-spacing:0.4em;text-transform:uppercase;color:var(--gold);margin-bottom:20px;display:flex;align-items:center;gap:16px}
+.section-label::before{content:'';width:32px;height:1px;background:var(--gold);opacity:0.6}
+.section-title{font-family:var(--serif);font-size:clamp(48px,6vw,88px);font-weight:300;line-height:1;max-width:600px}
+.section-title em{font-style:italic;color:var(--gold-light)}
+.features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:80px}
+.feature-card{background:rgba(255,255,255,0.02);border:1px solid rgba(196,160,160,0.08);padding:52px 40px;position:relative;overflow:hidden;transition:all 0.5s;opacity:0;transform:translateY(40px)}
+.feature-card.visible{opacity:1;transform:translateY(0)}
+.feature-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(196,160,160,0.06),transparent);opacity:0;transition:opacity 0.5s}
+.feature-card:hover::before{opacity:1}
+.feature-card:hover{border-color:rgba(196,160,160,0.25);transform:translateY(-4px)}
+.feature-num{font-family:var(--serif);font-size:72px;font-weight:300;color:rgba(196,160,160,0.08);line-height:1;margin-bottom:32px;position:absolute;top:24px;right:28px}
+.feature-icon{width:48px;height:48px;background:linear-gradient(135deg,rgba(196,160,160,0.15),rgba(139,94,94,0.1));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:24px;border:1px solid rgba(196,160,160,0.15)}
+.feature-title{font-family:var(--serif);font-size:26px;font-weight:400;margin-bottom:16px;line-height:1.2}
+.feature-desc{font-size:13px;line-height:1.9;color:rgba(255,255,255,0.45)}
+
+/* PLANS */
+#plans{position:relative;z-index:1;padding:140px 60px;background:linear-gradient(180deg,transparent,rgba(196,160,160,0.03),transparent)}
+.plans-header{text-align:center;margin-bottom:24px}
+.plans-billing-toggle{display:flex;gap:0;background:rgba(255,255,255,0.06);border-radius:14px;padding:4px;width:fit-content;margin:0 auto 56px}
+.billing-tab{padding:10px 32px;border-radius:11px;font-size:12px;font-weight:500;letter-spacing:0.08em;color:rgba(255,255,255,0.4);cursor:pointer;transition:all 0.25s;position:relative}
+.billing-tab.active{background:rgba(196,160,160,0.15);color:#fff;border:1px solid rgba(196,160,160,0.2)}
+.billing-tab .discount-tag{position:absolute;top:-8px;right:-6px;background:#6B9E6B;color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:999px}
+
+.plans-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;max-width:1040px;margin:0 auto}
+.plan-card{border:1px solid rgba(196,160,160,0.12);border-radius:28px;padding:44px 36px;position:relative;overflow:hidden;transition:all 0.5s;opacity:0;transform:translateY(30px)}
+.plan-card.visible{opacity:1;transform:translateY(0)}
+.plan-card.featured{background:linear-gradient(160deg,rgba(196,160,160,0.1),rgba(139,94,94,0.06));border-color:rgba(196,160,160,0.35)}
+.plan-badge{position:absolute;top:20px;right:20px;background:linear-gradient(135deg,var(--gold),var(--gold-deep));color:#fff;font-size:9px;letter-spacing:0.15em;text-transform:uppercase;padding:5px 12px;border-radius:100px}
+.plan-emoji{font-size:28px;margin-bottom:16px}
+.plan-name{font-family:var(--serif);font-size:32px;font-weight:300;margin-bottom:6px}
+.plan-tagline{font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:0.05em;margin-bottom:24px;line-height:1.6}
+.plan-price{font-family:var(--serif);font-size:54px;font-weight:300;line-height:1;color:var(--gold)}
+.plan-price sup{font-size:18px;font-family:var(--sans);vertical-align:super;margin-right:1px}
+.plan-price span{font-size:14px;font-family:var(--sans);color:rgba(255,255,255,0.3)}
+.plan-annual-equiv{font-size:11px;color:#7BC47B;margin-top:4px}
+.plan-period{font-size:11px;color:rgba(255,255,255,0.3);letter-spacing:0.1em;margin-bottom:32px}
+.plan-divider{height:1px;background:rgba(255,255,255,0.07);margin:24px 0}
+.plan-features{list-style:none;margin-bottom:36px}
+.plan-features li{padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:13px;color:rgba(255,255,255,0.5);display:flex;align-items:center;gap:10px}
+.plan-features li:last-child{border-bottom:none}
+.plan-features .ck{color:var(--gold);font-size:9px;flex-shrink:0}
+.plan-btn{width:100%;padding:14px;border-radius:100px;text-align:center;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;text-decoration:none;display:block;transition:all 0.3s;font-family:var(--sans)}
+.plan-btn-ghost{border:1px solid rgba(196,160,160,0.25);color:rgba(255,255,255,0.5)}
+.plan-btn-ghost:hover{border-color:var(--gold);color:#fff}
+.plan-btn-solid{background:linear-gradient(135deg,var(--gold),var(--gold-deep));color:#fff;border:none;cursor:none}
+.plan-btn-solid:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(196,160,160,0.4)}
+
+/* Offer row */
+.offer-row{max-width:1040px;margin:32px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.offer-card{border:1px solid rgba(196,160,160,0.1);border-radius:20px;padding:24px;display:flex;gap:16px;align-items:flex-start}
+.offer-icon{font-size:28px;flex-shrink:0}
+.offer-title{font-family:var(--serif);font-size:18px;font-weight:300;margin-bottom:6px;color:#fff}
+.offer-desc{font-size:12px;color:rgba(255,255,255,0.4);line-height:1.7}
+.offer-highlight{color:var(--gold-light)}
+
+/* STATS */
+#proof{position:relative;z-index:1;padding:120px 60px;text-align:center}
+.stats-row{display:flex;justify-content:center;gap:100px;margin-top:80px;flex-wrap:wrap}
+.stat-item{opacity:0;transform:translateY(20px);transition:all 0.6s}
+.stat-item.visible{opacity:1;transform:translateY(0)}
+.stat-num{font-family:var(--serif);font-size:72px;font-weight:300;color:var(--gold);line-height:1}
+.stat-label{font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:rgba(255,255,255,0.3);margin-top:12px}
+
+/* TESTIMONIALS */
+#testimonials{position:relative;z-index:1;padding:120px 60px;overflow:hidden}
+.testimonials-track{display:flex;gap:28px;padding:20px 0;overflow-x:auto;scrollbar-width:none;cursor:grab}
+.testimonials-track::-webkit-scrollbar{display:none}
+.testimonial-card{flex-shrink:0;width:380px;background:rgba(255,255,255,0.02);border:1px solid rgba(196,160,160,0.1);border-radius:24px;padding:40px;transition:all 0.4s}
+.testimonial-card:hover{border-color:rgba(196,160,160,0.25);background:rgba(196,160,160,0.04);transform:translateY(-4px)}
+.testimonial-stars{color:var(--gold);font-size:14px;letter-spacing:4px;margin-bottom:20px}
+.testimonial-text{font-family:var(--serif);font-size:20px;font-weight:300;line-height:1.6;color:rgba(255,255,255,0.75);margin-bottom:28px;font-style:italic}
+.testimonial-author{display:flex;align-items:center;gap:14px}
+.testimonial-avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold-deep));display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:18px;color:#fff}
+.testimonial-name{font-size:13px;font-weight:400;color:rgba(255,255,255,0.8)}
+.testimonial-role{font-size:11px;color:rgba(255,255,255,0.35);margin-top:3px}
+
+/* CTA */
+#cta{position:relative;z-index:1;padding:160px 60px;text-align:center;overflow:hidden}
+.cta-bg{position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 80% 60% at 50% 50%,rgba(196,160,160,0.07),transparent)}
+.cta-title{font-family:var(--serif);font-size:clamp(52px,8vw,110px);font-weight:300;line-height:0.95;margin-bottom:40px}
+.cta-title em{font-style:italic;color:var(--gold-light)}
+.cta-divider{width:60px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:40px auto}
+.cta-sub{font-size:13px;color:rgba(255,255,255,0.35);letter-spacing:0.12em;margin-bottom:52px;line-height:2}
+
+/* FOOTER */
+footer{position:relative;z-index:1;border-top:1px solid rgba(196,160,160,0.1);padding:56px 60px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px}
+.footer-logo{font-family:var(--serif);font-size:20px;font-weight:300;color:rgba(255,255,255,0.35);letter-spacing:0.15em}
+.footer-copy{font-size:11px;color:rgba(255,255,255,0.18);letter-spacing:0.08em}
+.footer-links{display:flex;gap:28px}
+.footer-links a{font-size:11px;letter-spacing:0.08em;color:rgba(255,255,255,0.2);text-decoration:none;text-transform:uppercase;transition:color 0.3s}
+.footer-links a:hover{color:rgba(255,255,255,0.55)}
+
+.grain{position:fixed;inset:0;z-index:200;pointer-events:none;opacity:0.022;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")}
+
+.shape{position:absolute;border-radius:50%;pointer-events:none}
+.shape-1{width:600px;height:600px;background:radial-gradient(circle,rgba(196,160,160,0.07),transparent 70%);top:-200px;right:-200px}
+.shape-2{width:400px;height:400px;background:radial-gradient(circle,rgba(139,94,94,0.05),transparent 70%);bottom:-100px;left:-100px}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes scrollPulse{0%,100%{opacity:0.3}50%{opacity:1}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.015)}}
+.plan-card.featured.visible{animation:pulse 4s ease-in-out infinite}
+
+@media(max-width:960px){
+  nav{padding:18px 24px}
+  nav.scrolled{padding:14px 24px}
+  .nav-links,.nav-cta{display:none}
+  #features,#plans,#proof,#testimonials,#cta{padding:80px 24px}
+  .features-grid{grid-template-columns:1fr}
+  .plans-grid{grid-template-columns:1fr}
+  .offer-row{grid-template-columns:1fr}
+  .stats-row{gap:40px}
+  footer{flex-direction:column;text-align:center;padding:36px 24px}
+  .footer-links{flex-wrap:wrap;justify-content:center}
+  .launch-banner{padding:14px 24px;flex-wrap:wrap;gap:8px;text-align:center}
+}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<div id="cursor"><div class="cursor-dot"></div><div class="cursor-ring"></div></div>
+<canvas id="canvas-hero"></canvas>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="#" class="nav-logo"><span>✦</span>GlowPass</a>
+  <ul class="nav-links">
+    <li><a href="#features">Funciones</a></li>
+    <li><a href="#plans">Planes</a></li>
+    <li><a href="#proof">Resultados</a></li>
+    <li><a href="#testimonials">Clientes</a></li>
+  </ul>
+  <a href="/auth/register" class="nav-cta">Empezar gratis</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="shape shape-1"></div>
+  <div class="shape shape-2"></div>
+  <p class="hero-eyebrow">Sistema de Fidelidad Premium</p>
+  <h1 class="hero-title">Elevating<br><em>Beauty</em><br>Loyalty</h1>
+  <p class="hero-sub">La plataforma más refinada para negocios de estética y bienestar.<br>Fideliza clientes con elegancia.</p>
+  <div class="hero-actions">
+    <a href="/auth/register" class="btn-primary">Comenzar 30 días gratis</a>
+    <a href="#plans" class="btn-ghost">Ver planes <span>→</span></a>
+  </div>
+  <div class="hero-scroll"><span>Scroll</span><div class="scroll-line"></div></div>
+</section>
+
+<!-- LAUNCH BANNER -->
+<div class="launch-banner">
+  <span class="launch-text">🚀 <span class="launch-highlight">Oferta de Lanzamiento:</span> 30 días gratis</span>
+  <span class="launch-divider">·</span>
+  <span class="launch-text">Luego <span class="launch-highlight">2 meses al 50%</span></span>
+  <span class="launch-divider">·</span>
+  <span class="launch-text">Sin contrato · Sin riesgo · Cancela cuando quieras</span>
+</div>
+
+<!-- MARQUEE -->
+<div class="marquee-section">
+  <div class="marquee-track" id="marquee">
+    <div class="marquee-item">Tarjetas Digitales <span>✦</span></div>
+    <div class="marquee-item">Sellos Automáticos <span>✦</span></div>
+    <div class="marquee-item">Análisis en Tiempo Real <span>✦</span></div>
+    <div class="marquee-item">Multi-empresa <span>✦</span></div>
+    <div class="marquee-item">App Instalable <span>✦</span></div>
+    <div class="marquee-item">QR Instantáneo <span>✦</span></div>
+    <div class="marquee-item">Tarjetas Digitales <span>✦</span></div>
+    <div class="marquee-item">Sellos Automáticos <span>✦</span></div>
+    <div class="marquee-item">Análisis en Tiempo Real <span>✦</span></div>
+    <div class="marquee-item">Multi-empresa <span>✦</span></div>
+    <div class="marquee-item">App Instalable <span>✦</span></div>
+    <div class="marquee-item">QR Instantáneo <span>✦</span></div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-label">Funcionalidades</div>
+  <h2 class="section-title">Diseñado para<br><em>la excelencia</em></h2>
+  <div class="features-grid">
+    <div class="feature-card"><div class="feature-num">01</div><div class="feature-icon">✨</div><h3 class="feature-title">Tarjeta Digital Inteligente</h3><p class="feature-desc">Cada cliente tiene su tarjeta personalizada con el branding de tu negocio. Historial completo de sellos y canjes, incluso de tarjetas anteriores.</p></div>
+    <div class="feature-card"><div class="feature-num">02</div><div class="feature-icon">🎯</div><h3 class="feature-title">Sellos por QR Instantáneo</h3><p class="feature-desc">Escanea el QR del cliente y asigna el sello en segundos. Sin papel, sin errores. La tarjeta se actualiza automáticamente.</p></div>
+    <div class="feature-card"><div class="feature-num">03</div><div class="feature-icon">📊</div><h3 class="feature-title">Analítica Profunda</h3><p class="feature-desc">Visualiza el comportamiento de tus clientes, tasas de retención, y métricas de crecimiento mes a mes. Sabe quién está cerca del premio.</p></div>
+    <div class="feature-card"><div class="feature-num">04</div><div class="feature-icon">👥</div><h3 class="feature-title">Gestión de Equipos</h3><p class="feature-desc">Registra a tus trabajadoras con un código único. Cada una tiene su panel personalizado con acceso controlado al sistema.</p></div>
+    <div class="feature-card"><div class="feature-num">05</div><div class="feature-icon">🎨</div><h3 class="feature-title">Marca Personalizable</h3><p class="feature-desc">Configura los colores exactos de tu marca, sube tu logo y elige el ícono de las tarjetas. Tu identidad, tu experiencia.</p></div>
+    <div class="feature-card"><div class="feature-num">06</div><div class="feature-icon">📱</div><h3 class="feature-title">App Instalable</h3><p class="feature-desc">Disponible en Android e iPhone sin pasar por tiendas. Acceso directo desde la pantalla principal del celular.</p></div>
+  </div>
+</section>
+
+<!-- PLANS -->
+<section id="plans">
+  <div class="plans-header">
+    <div class="section-label" style="justify-content:center">Inversión</div>
+    <h2 class="section-title" style="text-align:center;margin:0 auto">Planes que<br><em>crecen contigo</em></h2>
+  </div>
+
+  <!-- Toggle mensual/anual -->
+  <div class="plans-billing-toggle" id="billing-toggle">
+    <div class="billing-tab active" onclick="setBilling('monthly')">Mensual</div>
+    <div class="billing-tab" onclick="setBilling('annual')">Anual <span class="discount-tag">-17%</span></div>
+  </div>
+
+  <div class="plans-grid">
+    <!-- BÁSICO -->
+    <div class="plan-card" id="plan-basic">
+      <div class="plan-emoji">🌱</div>
+      <div class="plan-name">Básico</div>
+      <div class="plan-tagline">Para estéticas pequeñas<br>que están probando</div>
+      <div class="plan-price monthly-price"><sup>Bs.</sup>149<span>/mes</span></div>
+      <div class="plan-price annual-price" style="display:none"><sup>Bs.</sup>124<span>/mes</span></div>
+      <div class="plan-annual-equiv annual-note" style="display:none">Bs. 1,490/año · 2 meses gratis 🎁</div>
+      <div class="plan-period">Sin contrato · Cancela cuando quieras</div>
+      <div class="plan-divider"></div>
+      <ul class="plan-features">
+        <li><span class="ck">✦</span>Hasta 100 clientes activos</li>
+        <li><span class="ck">✦</span>1 programa de fidelidad</li>
+        <li><span class="ck">✦</span>Dashboard básico de clientes</li>
+        <li><span class="ck">✦</span>Tarjeta virtual con logo</li>
+        <li><span class="ck">✦</span>Soporte por WhatsApp</li>
+      </ul>
+      <a href="/auth/register" class="plan-btn plan-btn-ghost">Comenzar gratis</a>
+    </div>
+
+    <!-- PRO ★ -->
+    <div class="plan-card featured" id="plan-pro">
+      <div class="plan-badge">⭐ El que más venderás</div>
+      <div class="plan-emoji">⭐</div>
+      <div class="plan-name">Pro</div>
+      <div class="plan-tagline">Para estéticas establecidas<br>que quieren crecer</div>
+      <div class="plan-price monthly-price"><sup>Bs.</sup>299<span>/mes</span></div>
+      <div class="plan-price annual-price" style="display:none"><sup>Bs.</sup>249<span>/mes</span></div>
+      <div class="plan-annual-equiv annual-note" style="display:none">Bs. 2,990/año · 2 meses gratis 🎁</div>
+      <div class="plan-period">El punto dulce entre precio y valor</div>
+      <div class="plan-divider"></div>
+      <ul class="plan-features">
+        <li><span class="ck">✦</span>Hasta 300 clientes activos</li>
+        <li><span class="ck">✦</span>2 programas simultáneos</li>
+        <li><span class="ck">✦</span>Notificaciones automáticas</li>
+        <li><span class="ck">✦</span>Reportes mensuales de retención</li>
+        <li><span class="ck">✦</span>Personalización completa de marca</li>
+        <li><span class="ck">✦</span>Soporte prioritario</li>
+      </ul>
+      <a href="/auth/register" class="plan-btn plan-btn-solid">Elegir Plan Pro</a>
+    </div>
+
+    <!-- PREMIUM -->
+    <div class="plan-card" id="plan-premium">
+      <div class="plan-emoji">🚀</div>
+      <div class="plan-name">Premium</div>
+      <div class="plan-tagline">Para cadenas o estéticas<br>con alto volumen</div>
+      <div class="plan-price monthly-price"><sup>Bs.</sup>499<span>/mes</span></div>
+      <div class="plan-price annual-price" style="display:none"><sup>Bs.</sup>416<span>/mes</span></div>
+      <div class="plan-annual-equiv annual-note" style="display:none">Bs. 4,990/año · 2 meses gratis 🎁</div>
+      <div class="plan-period">Sin límites · Máximo control</div>
+      <div class="plan-divider"></div>
+      <ul class="plan-features">
+        <li><span class="ck">✦</span>Clientes ilimitados</li>
+        <li><span class="ck">✦</span>Programas de fidelidad ilimitados</li>
+        <li><span class="ck">✦</span>Campañas de reactivación automáticas</li>
+        <li><span class="ck">✦</span>Analytics avanzado (frecuencia, gasto)</li>
+        <li><span class="ck">✦</span>Onboarding personalizado</li>
+        <li><span class="ck">✦</span>Soporte dedicado</li>
+      </ul>
+      <a href="/auth/register" class="plan-btn plan-btn-ghost">Elegir Premium</a>
+    </div>
+  </div>
+
+  <!-- Offer cards -->
+  <div class="offer-row">
+    <div class="offer-card">
+      <div class="offer-icon">🎁</div>
+      <div>
+        <div class="offer-title">Pago anual = 2 meses gratis</div>
+        <div class="offer-desc">Paga por 10 meses y recibe 12. <span class="offer-highlight">Ahorra hasta Bs. 998/año</span> en el plan Premium. Ideal si ya sabes que quieres crecer.</div>
+      </div>
+    </div>
+    <div class="offer-card">
+      <div class="offer-icon">🚀</div>
+      <div>
+        <div class="offer-title">Lanzamiento: 2 meses al 50%</div>
+        <div class="offer-desc">Tras los <span class="offer-highlight">30 días gratuitos</span>, tus primeros 2 meses son al 50% del precio. Mes a mes. Sin contrato. Sin riesgo para ti.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section id="proof">
+  <div class="section-label" style="justify-content:center">Resultados</div>
+  <h2 class="section-title" style="text-align:center;margin:0 auto">Números que<br><em>hablan solos</em></h2>
+  <div class="stats-row">
+    <div class="stat-item"><div class="stat-num" data-target="500">0</div><div class="stat-label">Negocios premium</div></div>
+    <div class="stat-item"><div class="stat-num" data-target="48000">0</div><div class="stat-label">Clientes fidelizados</div></div>
+    <div class="stat-item"><div class="stat-num" data-target="95">0</div><div class="stat-label">% Tasa de retención</div></div>
+    <div class="stat-item"><div class="stat-num" data-target="320000">0</div><div class="stat-label">Sellos asignados</div></div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section id="testimonials">
+  <div class="section-label">Testimonios</div>
+  <h2 class="section-title">Lo que dicen<br><em>nuestros socios</em></h2>
+  <div class="testimonials-track" id="testimonials-track">
+    <div class="testimonial-card"><div class="testimonial-stars">★★★★★</div><p class="testimonial-text">"GlowPass transformó completamente la experiencia de mis clientes. Ahora vuelven el doble de veces y yo lo veo en los números."</p><div class="testimonial-author"><div class="testimonial-avatar">V</div><div><div class="testimonial-name">Valentina Rojas</div><div class="testimonial-role">Propietaria · Serenity Spa · Plan Pro</div></div></div></div>
+    <div class="testimonial-card"><div class="testimonial-stars">★★★★★</div><p class="testimonial-text">"La configuración fue sencillísima. En menos de una hora ya tenía el sistema funcionando con mi logo y colores exactos."</p><div class="testimonial-author"><div class="testimonial-avatar">M</div><div><div class="testimonial-name">Mariana Estévez</div><div class="testimonial-role">Directora · Lumière Aesthetics · Plan Pro</div></div></div></div>
+    <div class="testimonial-card"><div class="testimonial-stars">★★★★★</div><p class="testimonial-text">"Las estadísticas me dan claridad total. Sé exactamente qué clientes están cerca del premio y puedo actuar antes de que se olviden."</p><div class="testimonial-author"><div class="testimonial-avatar">C</div><div><div class="testimonial-name">Camila Vega</div><div class="testimonial-role">Fundadora · Gold Nail Studio · Premium</div></div></div></div>
+    <div class="testimonial-card"><div class="testimonial-stars">★★★★★</div><p class="testimonial-text">"Mis trabajadoras lo usan desde el día uno sin capacitación. La app es intuitiva y elegante. Parece mucho más cara de lo que cuesta."</p><div class="testimonial-author"><div class="testimonial-avatar">S</div><div><div class="testimonial-name">Sofía Briceño</div><div class="testimonial-role">Gerente · Bloom Beauty Clinic · Pro</div></div></div></div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="cta-bg"></div>
+  <div class="section-label" style="justify-content:center">Empieza hoy</div>
+  <h2 class="cta-title">Tu negocio<br>merece lo<br><em>mejor</em></h2>
+  <div class="cta-divider"></div>
+  <p class="cta-sub">30 días gratis · Sin tarjeta de crédito · Sin contrato<br>Luego desde Bs. 149/mes · Cancela cuando quieras</p>
+  <a href="/auth/register" class="btn-primary" style="font-size:12px;padding:18px 56px">Comenzar prueba gratuita</a>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">GlowPass</div>
+  <div class="footer-copy">© 2025 GlowPass. Elevating Beauty Loyalty.</div>
+  <div class="footer-links">
+    <a href="#">Privacidad</a><a href="#">Términos</a><a href="#">Soporte</a><a href="/auth/login">Ingresar</a>
+  </div>
+</footer>
+
+<script>
+// CURSOR
+const cursor=document.getElementById('cursor'),dot=cursor.querySelector('.cursor-dot'),ring=cursor.querySelector('.cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;dot.style.left=mx+'px';dot.style.top=my+'px'});
+(function animCursor(){rx+=(mx-rx)*0.12;ry+=(my-ry)*0.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animCursor)})();
+document.querySelectorAll('a,button,.plan-card,.feature-card').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{ring.style.width='56px';ring.style.height='56px';ring.style.borderColor='rgba(196,160,160,0.8)'});
+  el.addEventListener('mouseleave',()=>{ring.style.width='40px';ring.style.height='40px';ring.style.borderColor='rgba(255,255,255,0.5)'});
+});
+
+// THREE.JS
+const canvas=document.getElementById('canvas-hero');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.1,100);
+camera.position.set(0,0,5);
+const ambient=new THREE.AmbientLight(0xffffff,0.3);scene.add(ambient);
+const pLight=new THREE.PointLight(0xC4A0A0,2,20);pLight.position.set(3,3,3);scene.add(pLight);
+
+// Particles
+const N=180,pos=new Float32Array(N*3),sz=new Float32Array(N),spd=[];
+for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*20;pos[i*3+1]=(Math.random()-.5)*14;pos[i*3+2]=(Math.random()-.5)*8;sz[i]=Math.random()*2+.5;spd.push({x:(Math.random()-.5)*.003,y:(Math.random()-.5)*.003+.001,z:(Math.random()-.5)*.002})}
+const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('size',new THREE.BufferAttribute(sz,1));
+const mat=new THREE.PointsMaterial({color:0xC4A0A0,size:0.04,transparent:true,opacity:0.45,sizeAttenuation:true});
+scene.add(new THREE.Points(geo,mat));
+
+// Rings
+function mkRing(r,t,s,c,o){const g=new THREE.TorusGeometry(r,t,16,s);const m=new THREE.MeshStandardMaterial({color:c,transparent:true,opacity:o});return new THREE.Mesh(g,m)}
+const r1=mkRing(2.2,.008,80,0xC4A0A0,.22);r1.rotation.x=Math.PI*.15;scene.add(r1);
+const r2=mkRing(3.2,.004,100,0x8B5E5E,.1);r2.rotation.x=-Math.PI*.25;r2.rotation.y=Math.PI*.1;scene.add(r2);
+const r3=mkRing(1.4,.012,60,0xE8D5D5,.13);r3.rotation.x=Math.PI*.5;r3.rotation.z=Math.PI*.2;scene.add(r3);
+
+// Sphere
+const sph=new THREE.Mesh(new THREE.SphereGeometry(1,32,32),new THREE.MeshStandardMaterial({color:0xC4A0A0,transparent:true,opacity:0.035,roughness:.1,metalness:.9}));scene.add(sph);
+const wsph=new THREE.Mesh(new THREE.SphereGeometry(1.001,24,24),new THREE.MeshBasicMaterial({color:0xC4A0A0,wireframe:true,transparent:true,opacity:0.035}));scene.add(wsph);
+
+let mX=0,mY=0;
+document.addEventListener('mousemove',e=>{mX=(e.clientX/window.innerWidth-.5)*2;mY=-(e.clientY/window.innerHeight-.5)*2});
+
+let t=0;
+(function anim(){requestAnimationFrame(anim);t+=.005;
+  r1.rotation.z=t*.3;r2.rotation.z=-t*.2;r3.rotation.y=t*.4;
+  sph.position.y=Math.sin(t*.7)*.1;wsph.position.y=sph.position.y;
+  sph.rotation.y=t*.1;wsph.rotation.y=-t*.08;
+  camera.position.x+=(mX*.8-camera.position.x)*.03;
+  camera.position.y+=(mY*.5-camera.position.y)*.03;
+  camera.lookAt(scene.position);
+  pLight.intensity=2+Math.sin(t*2)*.5;pLight.position.x=Math.sin(t*.5)*4;
+  const p=geo.attributes.position.array;
+  for(let i=0;i<N;i++){p[i*3]+=spd[i].x;p[i*3+1]+=spd[i].y;p[i*3+2]+=spd[i].z;if(p[i*3+1]>7)p[i*3+1]=-7;if(p[i*3]>10)p[i*3]=-10;if(p[i*3]<-10)p[i*3]=10}
+  geo.attributes.position.needsUpdate=true;
+  renderer.render(scene,camera);
+})();
+
+window.addEventListener('resize',()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight)});
+
+// NAV SCROLL
+const nav=document.getElementById('nav');
+window.addEventListener('scroll',()=>{nav.classList.toggle('scrolled',window.scrollY>60)});
+
+// PARALLAX HERO
+window.addEventListener('scroll',()=>{
+  const s=window.scrollY,h=document.getElementById('hero');
+  if(s<window.innerHeight){h.style.transform=`translateY(${s*.3}px)`;h.style.opacity=Math.max(1-s/window.innerHeight,0)}
+});
+
+// INTERSECTION OBSERVER
+const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){e.target.querySelectorAll('.feature-card,.plan-card,.stat-item').forEach((c,i)=>setTimeout(()=>c.classList.add('visible'),i*100))}})},{threshold:.1});
+document.querySelectorAll('#features,#plans,#proof').forEach(s=>obs.observe(s));
+document.querySelectorAll('.feature-card,.plan-card,.stat-item').forEach(c=>c.style.transition='all 0.6s cubic-bezier(0.4,0,0.2,1)');
+
+// COUNTER
+const cObs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){e.target.querySelectorAll('[data-target]').forEach(el=>{const tg=parseInt(el.dataset.target),step=tg/(2000/16);let cur=0;const tm=setInterval(()=>{cur+=step;if(cur>=tg){cur=tg;clearInterval(tm)}el.textContent=Math.floor(cur).toLocaleString('es')},16)});cObs.unobserve(e.target)}})},{threshold:.3});
+document.querySelectorAll('#proof').forEach(s=>cObs.observe(s));
+
+// BILLING TOGGLE
+function setBilling(type){
+  const tabs=document.querySelectorAll('.billing-tab');
+  tabs.forEach((t,i)=>t.classList.toggle('active',i===(type==='monthly'?0:1)));
+  document.querySelectorAll('.monthly-price').forEach(e=>e.style.display=type==='monthly'?'block':'none');
+  document.querySelectorAll('.annual-price').forEach(e=>e.style.display=type==='annual'?'block':'none');
+  document.querySelectorAll('.annual-note').forEach(e=>e.style.display=type==='annual'?'block':'none');
+}
+
+// TESTIMONIALS DRAG
+const track=document.getElementById('testimonials-track');
+let drag=false,startX=0,sl=0;
+track.addEventListener('mousedown',e=>{drag=true;startX=e.pageX-track.offsetLeft;sl=track.scrollLeft;track.style.cursor='grabbing'});
+track.addEventListener('mouseleave',()=>{drag=false;track.style.cursor='grab'});
+track.addEventListener('mouseup',()=>{drag=false;track.style.cursor='grab'});
+track.addEventListener('mousemove',e=>{if(!drag)return;e.preventDefault();track.scrollLeft=sl-(e.pageX-track.offsetLeft-startX)*1.5});
+</script>
+</body>
+</html>
